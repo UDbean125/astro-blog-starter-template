@@ -1,9 +1,9 @@
 /**
  * POST /api/push-episode — accepts an episode from the local pipeline.
  *
- * The local Python pipeline (bryans_daily_pipeline.py) generates episodes
- * on Bryan's Mac (no timeout constraints) and pushes them here for serving
- * via the Cloudflare Worker's feed and audio endpoints.
+ * The unified Hennigan's Huddle pipeline generates episodes on Bryan's Mac
+ * (no timeout constraints) and pushes them here for serving via the
+ * Cloudflare Worker's feed and audio endpoints.
  *
  * Auth: requires ?key=<CRON_SECRET> query param.
  *
@@ -20,6 +20,12 @@
  *   filename: string,        // e.g. "episode-2026-05-03.mp3"
  *   duration: number,        // seconds
  *   categories?: string[],
+ *   pubDate?: string,        // optional RFC-822/ISO date. If provided, the
+ *                            // episode keeps this date instead of "now".
+ *                            // Required when re-pushing a back-dated episode
+ *                            // (e.g. fixing a wrong-voice back-catalog episode)
+ *                            // so it replaces the original rather than
+ *                            // creating a duplicate.
  * }
  */
 import type { APIRoute } from 'astro';
@@ -79,6 +85,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const filename = meta.filename || `episode-${Date.now().toString(36)}.mp3`;
     const id = filename.replace('episode-', '').replace('.mp3', '');
 
+    // Resolve the publication date. If the caller supplies an explicit pubDate
+    // (re-push of a back-dated episode), honour it so the episode keeps its
+    // original date. Otherwise default to now (normal daily publish).
+    let pubDate = new Date().toUTCString();
+    if (meta.pubDate) {
+      const parsed = new Date(meta.pubDate);
+      if (!isNaN(parsed.getTime())) {
+        pubDate = parsed.toUTCString();
+      }
+    }
+
     // Decode base64 audio
     const binaryString = atob(audioBase64);
     const bytes = new Uint8Array(binaryString.length);
@@ -93,13 +110,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // Build episode object
     const episode: Episode = {
       id,
-      title: meta.title || `Bryan's Daily Briefing`,
+      title: meta.title || `Hennigan's Huddle`,
       description: meta.description || '',
       showNotes: meta.showNotes || meta.description || '',
       script: meta.script || '',
       filename,
       fileSize: audioBuffer.byteLength,
-      pubDate: new Date().toUTCString(),
+      pubDate,
       duration: meta.duration || Math.round(audioBuffer.byteLength / 16000),
       categories: meta.categories || [],
     };
@@ -107,15 +124,24 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // Add to episodes array (prepend)
     const episodes: Episode[] = (await kv.get('episodes', { type: 'json' })) || [];
 
-    // Deduplicate: remove any existing episode for the same date
-    const todayStr = new Date().toISOString().slice(0, 10);
+    // Deduplicate by the episode's stable id (the date, e.g. "2026-05-19"),
+    // NOT by "today". Keying off id means a re-push of a back-dated episode
+    // REPLACES the original entry instead of creating a duplicate. Fallback:
+    // also drop any entry with the same filename.
     const filtered = episodes.filter((ep: Episode) => {
-      try {
-        return new Date(ep.pubDate).toISOString().slice(0, 10) !== todayStr;
-      } catch { return true; }
+      return ep.id !== id && ep.filename !== filename;
     });
 
     filtered.unshift(episode);
+
+    // Keep the list ordered newest-first by pubDate so a re-pushed back-dated
+    // episode lands in its correct chronological slot, not at the top.
+    filtered.sort((a: Episode, b: Episode) => {
+      const ta = new Date(a.pubDate).getTime();
+      const tb = new Date(b.pubDate).getTime();
+      return (isNaN(tb) ? 0 : tb) - (isNaN(ta) ? 0 : ta);
+    });
+
     await kv.put('episodes', JSON.stringify(filtered));
 
     // Log success
