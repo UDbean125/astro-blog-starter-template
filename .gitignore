@@ -203,3 +203,12 @@ dist
 
 # Podcast episode data (persistent, not wiped on deploy)
 data/
+
+### Project junk — never commit these ###
+# Temp files from interrupted operations
+_tmp_*
+# macOS Finder duplicate-file artifacts (the " 2" suffix on copies)
+* 2.astro
+* 2.json
+# FUSE filesystem artifacts
+.fuse_hidden*
