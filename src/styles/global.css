@@ -1,139 +1,208 @@
-/*
-  The CSS in this style tag is based off of Bear Blog's default CSS.
-  https://github.com/HermanMartinus/bearblog/blob/297026a877bc2ab2b3bdfbd6b9f7961c350917dd/templates/styles/blog/default.css
-  License MIT: https://github.com/HermanMartinus/bearblog/blob/master/LICENSE.md
- */
+/* Hen Solutions LLC — Brand Design System
+   Matches hen-solutions.com corporate identity */
 
 :root {
-	--accent: #2337ff;
-	--accent-dark: #000d8a;
-	--black: 15, 18, 25;
-	--gray: 96, 115, 159;
-	--gray-light: 229, 233, 240;
-	--gray-dark: 34, 41, 57;
-	--gray-gradient: rgba(var(--gray-light), 50%), #fff;
-	--box-shadow:
-		0 2px 6px rgba(var(--gray), 25%), 0 8px 24px rgba(var(--gray), 33%),
-		0 16px 32px rgba(var(--gray), 33%);
+	/* Primary brand colors */
+	--hs-coral: #C75B3A;
+	--hs-coral-light: #D4714F;
+	--hs-coral-dark: #A84A2E;
+	--hs-green: #1B4332;
+	--hs-green-light: #2D6A4F;
+	--hs-gold: #C5A24D;
+
+	/* Neutrals */
+	--hs-white: #FFFFFF;
+	--hs-cream: #FDF8F3;
+	--hs-cream-dark: #F5EDE4;
+	--hs-text: #1A1A1A;
+	--hs-text-secondary: #6B7280;
+	--hs-text-light: #9CA3AF;
+	--hs-border: #E5E7EB;
+	--hs-border-light: #F3F4F6;
+
+	/* Hero gradient */
+	--hs-hero-start: #1a1033;
+	--hs-hero-mid: #2d1b4e;
+	--hs-hero-end: #c75b3a;
+
+	/* Shadows */
+	--hs-shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+	--hs-shadow: 0 4px 16px rgba(0,0,0,0.08);
+	--hs-shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+
+	/* Radii */
+	--hs-radius: 12px;
+	--hs-radius-lg: 16px;
+
+	/* Legacy aliases for backward compat (episodes/blog) */
+	--accent: var(--hs-coral);
+	--accent-dark: var(--hs-coral-dark);
+	--black: 26, 26, 26;
+	--gray: 107, 114, 128;
+	--gray-light: 243, 244, 246;
+	--gray-dark: 26, 26, 26;
+	--gray-gradient: var(--hs-cream), var(--hs-white);
+	--box-shadow: var(--hs-shadow);
 }
-@font-face {
-	font-family: "Atkinson";
-	src: url("/fonts/atkinson-regular.woff") format("woff");
-	font-weight: 400;
-	font-style: normal;
-	font-display: swap;
-}
-@font-face {
-	font-family: "Atkinson";
-	src: url("/fonts/atkinson-bold.woff") format("woff");
-	font-weight: 700;
-	font-style: normal;
-	font-display: swap;
-}
+
 body {
-	font-family: "Atkinson", sans-serif;
+	font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 	margin: 0;
 	padding: 0;
 	text-align: left;
-	background: linear-gradient(var(--gray-gradient)) no-repeat;
-	background-size: 100% 600px;
+	background: var(--hs-white);
 	word-wrap: break-word;
 	overflow-wrap: break-word;
-	color: rgb(var(--gray-dark));
-	font-size: 20px;
-	line-height: 1.7;
+	color: var(--hs-text);
+	font-size: 17px;
+	line-height: 1.65;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
 }
+
 main {
-	width: 720px;
+	width: 960px;
 	max-width: calc(100% - 2em);
 	margin: auto;
 	padding: 3em 1em;
 }
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
+
+h1, h2, h3, h4, h5, h6 {
 	margin: 0 0 0.5rem 0;
-	color: rgb(var(--black));
-	line-height: 1.2;
-}
-h1 {
-	font-size: 3.052em;
-}
-h2 {
-	font-size: 2.441em;
-}
-h3 {
-	font-size: 1.953em;
-}
-h4 {
-	font-size: 1.563em;
-}
-h5 {
-	font-size: 1.25em;
-}
-strong,
-b {
+	color: var(--hs-text);
+	line-height: 1.15;
 	font-weight: 700;
+	letter-spacing: -0.01em;
 }
+
+h1 { font-size: 2.75em; }
+h2 { font-size: 2em; }
+h3 { font-size: 1.5em; }
+h4 { font-size: 1.25em; }
+h5 { font-size: 1.1em; }
+
+strong, b { font-weight: 700; }
+
 a {
-	color: var(--accent);
+	color: var(--hs-coral);
+	text-decoration: none;
+	transition: color 0.15s;
 }
 a:hover {
-	color: var(--accent);
+	color: var(--hs-coral-dark);
 }
-p {
-	margin-bottom: 1em;
-}
-.prose p {
-	margin-bottom: 2em;
-}
-textarea {
-	width: 100%;
-	font-size: 16px;
-}
-input {
-	font-size: 16px;
-}
-table {
-	width: 100%;
-}
+
+p { margin-bottom: 1em; }
+.prose p { margin-bottom: 1.5em; }
+
+textarea { width: 100%; font-size: 16px; }
+input { font-size: 16px; }
+table { width: 100%; }
+
 img {
 	max-width: 100%;
 	height: auto;
-	border-radius: 8px;
+	border-radius: var(--hs-radius);
 }
+
 code {
 	padding: 2px 5px;
-	background-color: rgb(var(--gray-light));
-	border-radius: 2px;
+	background-color: var(--hs-cream-dark);
+	border-radius: 4px;
+	font-size: 0.9em;
 }
 pre {
 	padding: 1.5em;
-	border-radius: 8px;
+	border-radius: var(--hs-radius);
+	background: var(--hs-text);
+	color: var(--hs-cream);
 }
-pre > code {
-	all: unset;
-}
+pre > code { all: unset; }
+
 blockquote {
-	border-left: 4px solid var(--accent);
+	border-left: 4px solid var(--hs-coral);
 	padding: 0 0 0 20px;
-	margin: 0px;
-	font-size: 1.333em;
+	margin: 0;
+	font-size: 1.15em;
+	color: var(--hs-text-secondary);
 }
+
 hr {
 	border: none;
-	border-top: 1px solid rgb(var(--gray-light));
+	border-top: 1px solid var(--hs-border);
 }
+
+/* Section label pattern — uppercase coral */
+.section-label {
+	font-size: 0.8rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
+	color: var(--hs-coral);
+	margin-bottom: 0.5rem;
+}
+
+/* CTA button */
+.btn-primary {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.85rem 1.75rem;
+	font-size: 1rem;
+	font-weight: 600;
+	color: var(--hs-white);
+	background: var(--hs-coral);
+	border: none;
+	border-radius: 999px;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background 0.2s, transform 0.15s;
+}
+.btn-primary:hover {
+	background: var(--hs-coral-dark);
+	color: var(--hs-white);
+	transform: translateY(-1px);
+}
+
+.btn-outline {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.85rem 1.75rem;
+	font-size: 1rem;
+	font-weight: 600;
+	color: var(--hs-text);
+	background: transparent;
+	border: 2px solid var(--hs-border);
+	border-radius: 999px;
+	text-decoration: none;
+	cursor: pointer;
+	transition: border-color 0.2s, transform 0.15s;
+}
+.btn-outline:hover {
+	border-color: var(--hs-coral);
+	color: var(--hs-coral);
+	transform: translateY(-1px);
+}
+
+/* Tag pill */
+.tag {
+	display: inline-block;
+	font-size: 0.7rem;
+	font-weight: 500;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	padding: 0.2rem 0.65rem;
+	border: 1px solid var(--hs-border);
+	border-radius: 4px;
+	color: var(--hs-text-secondary);
+}
+
 @media (max-width: 720px) {
-	body {
-		font-size: 18px;
-	}
-	main {
-		padding: 1em;
-	}
+	body { font-size: 16px; }
+	main { padding: 1.5em 1em; }
+	h1 { font-size: 2em; }
+	h2 { font-size: 1.6em; }
 }
 
 .sr-only {
@@ -144,12 +213,8 @@ hr {
 	height: 1px;
 	width: 1px;
 	overflow: hidden;
-	/* IE6, IE7 - a 0 height clip, off to the bottom right of the visible 1px box */
 	clip: rect(1px 1px 1px 1px);
-	/* maybe deprecated but we need to support legacy browsers */
 	clip: rect(1px, 1px, 1px, 1px);
-	/* modern browsers, clip-path works inwards from each corner */
 	clip-path: inset(50%);
-	/* added line to stop words getting smushed together (as they go onto separate lines and some screen readers do not understand line feeds as a space */
 	white-space: nowrap;
 }

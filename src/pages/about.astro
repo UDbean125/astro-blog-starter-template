@@ -12,47 +12,150 @@ import { SITE_TITLE } from '../consts';
 	</head>
 	<body>
 		<Header />
-		<main>
+
+		<div class="page-header">
+			<p class="section-label">ABOUT</p>
 			<h1>About Hennigan's Huddle</h1>
+		</div>
 
-			<p>
-				Hennigan's Huddle is a personalized daily news podcast built by Bryan Hennigan and powered by
-				AI. Every episode is generated on demand — pulling the latest headlines from RSS feeds,
-				writing a conversational script with Claude, and converting it to audio with text-to-speech.
-				The result is a 10-minute briefing tailored to the topics that matter most.
-			</p>
+		<main>
+			<div class="about-content">
+				<section class="about-section">
+					<p class="lead">
+						Hennigan's Huddle is a personalized daily news podcast built by Bryan Hennigan and powered by
+						AI. Every episode is generated on demand — pulling the latest headlines from RSS feeds,
+						writing a conversational script with Claude, and converting it to audio with text-to-speech.
+						The result is a 10-15 minute briefing tailored to the topics that matter most.
+					</p>
+				</section>
 
-			<h2>About Bryan</h2>
+				<section class="about-section">
+					<p class="section-label">THE HOST</p>
+					<h2>About Bryan</h2>
+					<p>
+						Bryan is a Senior Strategic Account Manager specializing in PLM, AEC, and Civil engineering
+						software. He works at the intersection of technology and construction, helping enterprise
+						clients get more value from platforms like Autodesk and Graitec. Outside of work, he follows
+						Detroit sports religiously — Lions, Pistons, Red Wings, and Tigers — along with Ohio State
+						football and Dayton Flyers basketball.
+					</p>
+				</section>
 
-			<p>
-				Bryan is a Senior Strategic Account Manager specializing in PLM, AEC, and Civil engineering
-				software. He works at the intersection of technology and construction, helping enterprise
-				clients get more value from platforms like Autodesk and Graitec. Outside of work, he follows
-				Detroit sports religiously — Lions, Pistons, Red Wings, and Tigers — along with Ohio State
-				football and Dayton Flyers basketball.
-			</p>
+				<section class="about-section">
+					<p class="section-label">THE COMPANY</p>
+					<h2>About Hen Solutions LLC</h2>
+					<p>
+						Hen Solutions LLC is Bryan's business focused on leveraging AI and automation to build
+						practical tools and solutions. Hennigan's Huddle is one of several ventures exploring how
+						AI can create personalized content experiences that save people time and keep them informed.
+					</p>
+					<a href="https://hen-solutions.com" target="_blank" class="btn-outline">
+						Visit Hen Solutions &rsaquo;
+					</a>
+				</section>
 
-			<h2>About Hen Solutions LLC</h2>
+				<section class="about-section">
+					<p class="section-label">THE TECH</p>
+					<h2>How the Podcast Works</h2>
+					<div class="tech-grid">
+						<div class="tech-card">
+							<h4>Site</h4>
+							<p>Astro 5 running as a Cloudflare Worker with KV storage for episode data.</p>
+						</div>
+						<div class="tech-card">
+							<h4>News Sources</h4>
+							<p>Google News RSS feeds provide the raw stories, filtered by your chosen topics.</p>
+						</div>
+						<div class="tech-card">
+							<h4>Script Writing</h4>
+							<p>Claude writes a conversational, engaging podcast script from the latest headlines.</p>
+						</div>
+						<div class="tech-card">
+							<h4>Audio</h4>
+							<p>ElevenLabs voice clone or Edge TTS generates studio-quality audio from the script.</p>
+						</div>
+					</div>
+				</section>
 
-			<p>
-				Hen Solutions LLC is Bryan's business focused on leveraging AI and automation to build
-				practical tools and solutions. Hennigan's Huddle is one of several projects exploring how
-				AI can create personalized content experiences that save people time and keep them informed.
-			</p>
-
-			<h2>How the Podcast Works</h2>
-
-			<p>
-				The tech stack is straightforward: Astro 5 handles the site, Google News RSS feeds provide
-				the raw stories, Claude Haiku writes the script, and Edge TTS (or ElevenLabs for a custom
-				voice clone) generates the audio. Episodes are auto-published to an iTunes-compatible RSS
-				feed so you can subscribe in your favorite podcast app.
-			</p>
-
-			<p>
-				Want to try it? Head to the <a href="/podcast">Podcast</a> page and generate an episode.
-			</p>
+				<section class="about-cta">
+					<p>Want to try it? Generate your first episode now.</p>
+					<a href="/podcast" class="btn-primary">Generate a Podcast &rsaquo;</a>
+				</section>
+			</div>
 		</main>
 		<Footer />
+
+		<style>
+			.page-header {
+				background: var(--hs-cream);
+				padding: 3rem 1.5rem 2.5rem;
+				text-align: center;
+			}
+			.page-header h1 {
+				font-size: 2.25rem;
+				margin-bottom: 0;
+			}
+
+			main { max-width: 800px; }
+
+			.about-content {
+				max-width: 680px;
+				margin: 0 auto;
+			}
+
+			.about-section {
+				margin-bottom: 3rem;
+			}
+			.about-section h2 {
+				font-size: 1.5rem;
+				margin-bottom: 0.75rem;
+			}
+			.about-section p {
+				color: var(--hs-text-secondary);
+				line-height: 1.7;
+			}
+
+			.lead {
+				font-size: 1.1rem;
+				line-height: 1.75;
+				color: var(--hs-text-secondary);
+			}
+
+			.tech-grid {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 1rem;
+			}
+			.tech-card {
+				background: var(--hs-cream);
+				border-radius: var(--hs-radius);
+				padding: 1.25rem;
+			}
+			.tech-card h4 {
+				font-size: 0.95rem;
+				margin-bottom: 0.35rem;
+				color: var(--hs-text);
+			}
+			.tech-card p {
+				font-size: 0.88rem;
+				margin: 0;
+				color: var(--hs-text-secondary);
+				line-height: 1.5;
+			}
+
+			.about-cta {
+				text-align: center;
+				padding: 2.5rem 0;
+				border-top: 1px solid var(--hs-border-light);
+			}
+			.about-cta p {
+				color: var(--hs-text-secondary);
+				margin-bottom: 1rem;
+			}
+
+			@media (max-width: 640px) {
+				.tech-grid { grid-template-columns: 1fr; }
+			}
+		</style>
 	</body>
 </html>

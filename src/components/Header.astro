@@ -4,78 +4,140 @@ import { SITE_TITLE } from '../consts';
 
 const pathname = Astro.url.pathname;
 const isPodcastPage = pathname.startsWith('/podcast');
-const displayTitle = isPodcastPage ? "Bryan's Daily Podcast" : SITE_TITLE;
 ---
 
 <header>
 	<nav>
-		<h2><a href="/">{displayTitle}</a></h2>
-		<div class="internal-links">
+		<a href="/" class="nav-brand">
+			<div class="logo-mark">H</div>
+			<span class="brand-name">Hennigan's Huddle</span>
+		</a>
+		<div class="nav-links">
 			<HeaderLink href="/">Home</HeaderLink>
-			<HeaderLink href="/blog">Blog</HeaderLink>
-			<HeaderLink href="/podcast">Podcast</HeaderLink>
+			<HeaderLink href="/episodes">Episodes</HeaderLink>
+			<HeaderLink href="/podcast">Generate</HeaderLink>
 			<HeaderLink href="/about">About</HeaderLink>
 		</div>
-		<div class="social-links">
-			<a href="https://henbusinesssolutions.com" target="_blank">
-				<span class="sr-only">Hen Solutions LLC website</span>
-				<svg viewBox="0 0 16 16" aria-hidden="true" width="32" height="32"
-					><path
-						fill="currentColor"
-						d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm7.5-6.923c-.67.204-1.335.82-1.887 1.855A7.97 7.97 0 0 0 5.145 4H7.5V1.077zM4.09 4a9.267 9.267 0 0 1 .64-1.539 6.7 6.7 0 0 1 .597-.933A7.025 7.025 0 0 0 2.255 4H4.09zm-.582 3.5c.03-.877.138-1.718.312-2.5H1.674a6.958 6.958 0 0 0-.656 2.5h2.49zM4.847 5a12.5 12.5 0 0 0-.338 2.5H7.5V5H4.847zM8.5 5v2.5h2.99a12.495 12.495 0 0 0-.337-2.5H8.5zM4.51 8.5a12.5 12.5 0 0 0 .337 2.5H7.5V8.5H4.51zm3.99 0V11h2.653c.187-.765.306-1.608.338-2.5H8.5zM5.145 12c.138.386.295.744.468 1.068.552 1.035 1.218 1.65 1.887 1.855V12H5.145zm.182 2.472a6.696 6.696 0 0 1-.597-.933A9.268 9.268 0 0 1 4.09 12H2.255a7.024 7.024 0 0 0 3.072 2.472zM3.82 11a13.652 13.652 0 0 1-.312-2.5h-2.49c.062.89.291 1.733.656 2.5H3.82zm6.853 3.472A7.024 7.024 0 0 0 13.745 12H11.91a9.27 9.27 0 0 1-.64 1.539 6.688 6.688 0 0 1-.597.933zM8.5 12v2.923c.67-.204 1.335-.82 1.887-1.855.173-.324.33-.682.468-1.068H8.5zm3.68-1h2.146c.365-.767.594-1.61.656-2.5h-2.49a13.65 13.65 0 0 1-.312 2.5zm2.802-3.5a6.959 6.959 0 0 0-.656-2.5H12.18c.174.782.282 1.623.312 2.5h2.49zM11.27 2.461c.247.464.462.98.64 1.539h1.835a7.024 7.024 0 0 0-3.072-2.472c.218.284.418.598.597.933zM10.855 4a7.966 7.966 0 0 0-.468-1.068C9.835 1.897 9.17 1.282 8.5 1.077V4h2.355z"
-					></path></svg
-				>
+		<div class="nav-actions">
+			<a href="https://hen-solutions.com" target="_blank" class="nav-parent-link">
+				Hen Solutions
+				<svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+					<path d="M3.5 2H10V8.5M10 2L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+				</svg>
 			</a>
-			<a href="/api/feed.xml" target="_blank">
-				<span class="sr-only">Subscribe via RSS</span>
-				<svg viewBox="0 0 16 16" aria-hidden="true" width="32" height="32"
-					><path
-						fill="currentColor"
-						d="M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2zm1.5 11.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm3.658 3a.75.75 0 0 1-.75-.75 4.408 4.408 0 0 0-4.408-4.408.75.75 0 0 1 0-1.5 5.908 5.908 0 0 1 5.908 5.908.75.75 0 0 1-.75.75zm3.842 0a.75.75 0 0 1-.75-.75A8.25 8.25 0 0 0 2 5.5a.75.75 0 0 1 0-1.5 9.75 9.75 0 0 1 9.75 9.75.75.75 0 0 1-.75.75z"
-					></path></svg
-				>
+			<a href="/api/feed.xml" target="_blank" class="nav-rss" title="Subscribe via RSS">
+				<svg viewBox="0 0 16 16" aria-hidden="true" width="18" height="18">
+					<path fill="currentColor" d="M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2zm1.5 11.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm3.658 3a.75.75 0 0 1-.75-.75 4.408 4.408 0 0 0-4.408-4.408.75.75 0 0 1 0-1.5 5.908 5.908 0 0 1 5.908 5.908.75.75 0 0 1-.75.75zm3.842 0a.75.75 0 0 1-.75-.75A8.25 8.25 0 0 0 2 5.5a.75.75 0 0 1 0-1.5 9.75 9.75 0 0 1 9.75 9.75.75.75 0 0 1-.75.75z"/>
+				</svg>
 			</a>
 		</div>
 	</nav>
 </header>
+
 <style>
 	header {
-		margin: 0;
-		padding: 0 1em;
-		background: white;
-		box-shadow: 0 2px 8px rgba(var(--black), 5%);
-	}
-	h2 {
-		margin: 0;
-		font-size: 1em;
+		position: sticky;
+		top: 0;
+		z-index: 100;
+		background: rgba(255,255,255,0.95);
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
+		border-bottom: 1px solid var(--hs-border-light);
 	}
 
-	h2 a,
-	h2 a.active {
-		text-decoration: none;
-	}
 	nav {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: 0 1.5rem;
+		height: 64px;
 	}
-	nav a {
-		padding: 1em 0.5em;
-		color: var(--black);
-		border-bottom: 4px solid transparent;
-		text-decoration: none;
-	}
-	nav a.active {
-		text-decoration: none;
-		border-bottom-color: var(--accent);
-	}
-	.social-links,
-	.social-links a {
+
+	.nav-brand {
 		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+		text-decoration: none;
+		color: var(--hs-text);
 	}
-	@media (max-width: 720px) {
-		.social-links {
-			display: none;
+
+	.logo-mark {
+		width: 36px;
+		height: 36px;
+		background: var(--hs-green);
+		color: var(--hs-gold);
+		border-radius: 8px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-weight: 800;
+		font-size: 1.1rem;
+		letter-spacing: -0.02em;
+	}
+
+	.brand-name {
+		font-weight: 700;
+		font-size: 1.05rem;
+		color: var(--hs-text);
+	}
+
+	.nav-links {
+		display: flex;
+		align-items: center;
+		gap: 0;
+	}
+
+	.nav-links :global(a) {
+		font-size: 0.8rem;
+		font-weight: 500;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--hs-text-secondary);
+		text-decoration: none;
+		padding: 0.5rem 1rem;
+		transition: color 0.15s;
+	}
+
+	.nav-links :global(a:hover),
+	.nav-links :global(a.active) {
+		color: var(--hs-coral);
+	}
+
+	.nav-actions {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+	}
+
+	.nav-parent-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-size: 0.8rem;
+		font-weight: 500;
+		color: var(--hs-text-secondary);
+		text-decoration: none;
+		transition: color 0.15s;
+	}
+	.nav-parent-link:hover { color: var(--hs-coral); }
+
+	.nav-rss {
+		color: var(--hs-text-light);
+		transition: color 0.15s;
+		display: flex;
+		align-items: center;
+	}
+	.nav-rss:hover { color: var(--hs-coral); }
+
+	@media (max-width: 768px) {
+		nav { padding: 0 1rem; }
+		.brand-name { display: none; }
+		.nav-links :global(a) {
+			padding: 0.5rem 0.6rem;
+			font-size: 0.72rem;
 		}
+		.nav-parent-link { display: none; }
 	}
 </style>

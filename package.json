@@ -3,19 +3,19 @@
 	"description": "Personalized daily news podcast — AI, Apple, Autodesk, and sports.",
 	"dependencies": {
 		"@anthropic-ai/sdk": "^0.88.0",
-		"@astrojs/cloudflare": "^12.6.13",
+		"@astrojs/cloudflare": "^12.6.0",
 		"@astrojs/mdx": "^4.3.14",
 		"@astrojs/node": "^9.5.5",
 		"@astrojs/rss": "^4.0.18",
 		"@astrojs/sitemap": "^3.7.2",
 		"astro": "^5.18.1",
-		"msedge-tts": "^2.0.4",
 		"typescript": "5.9.3"
 	},
 	"private": true,
 	"scripts": {
 		"astro": "astro",
 		"build": "astro build",
+		"postinstall": "bash patches/fix-astro-cp-hang.sh",
 		"start": "node ./dist/server/entry.mjs",
 		"dev": "astro dev",
 		"preview": "astro build && node ./dist/server/entry.mjs"

@@ -60,6 +60,10 @@ export const GET: APIRoute = async ({ request, locals }) => {
     // Truncate show notes to avoid feed bloat — Apple recommends < 4000 chars per episode
     const truncatedNotes = notes.slice(0, 3000);
     const notesHtml = truncatedNotes.replace(/\n/g, '<br>');
+    // Transcript tag — only include if the episode has a script stored in KV
+    const transcriptTag = ep.script
+      ? `\n      <podcast:transcript url="${baseUrl}/api/transcripts/${ep.id}" type="text/plain" language="en"/>`
+      : '';
     return `
     <item>
       <title>${escapeXml(ep.title)}</title>
@@ -69,7 +73,8 @@ export const GET: APIRoute = async ({ request, locals }) => {
       <pubDate>${ep.pubDate}</pubDate>
       <itunes:duration>${formatDuration(ep.duration)}</itunes:duration>
       <itunes:explicit>false</itunes:explicit>
-      <itunes:summary>${escapeXml(truncatedNotes.slice(0, 2000))}</itunes:summary>
+      <itunes:image href="${baseUrl}/podcast-cover-v3.png"/>
+      <itunes:summary>${escapeXml(truncatedNotes.slice(0, 2000))}</itunes:summary>${transcriptTag}
       <link>${baseUrl}/episodes/${ep.id}</link>
       <guid isPermaLink="false">${ep.id}</guid>
     </item>`}).join('\n');
@@ -81,14 +86,14 @@ export const GET: APIRoute = async ({ request, locals }) => {
   xmlns:atom="http://www.w3.org/2005/Atom"
   xmlns:podcast="https://podcastindex.org/namespace/1.0">
   <channel>
-    <title>Bryan's Daily Podcast</title>
-    <link>https://henbusinesssolutions.com</link>
+    <title>Hennigan's Huddle</title>
+    <link>https://podcast.hhsolutions.cloud</link>
     <atom:link href="${baseUrl}/api/feed.xml" rel="self" type="application/rss+xml"/>
     <language>en-us</language>
-    <description>Your 10-minute daily briefing on AI, Apple, construction tech, and Detroit sports. Hosted by Bryan Hennigan — a senior account manager in AEC software who reads everything so you don't have to. New episodes every morning at 7 AM ET.</description>
+    <description>Your 10-15 minute daily briefing on AI, Apple, construction tech, NFL, and sports. Hosted by Bryan Hennigan — a senior AEC software strategist who reads everything so you don't have to. New episodes every morning.</description>
     <itunes:author>Bryan Hennigan</itunes:author>
-    <itunes:summary>Start your day informed in 10 minutes. Bryan Hennigan delivers a daily briefing covering the latest in AI and Claude Code, Apple products, Autodesk and construction technology, plus Detroit Lions, Tigers, Pistons, Red Wings, Ohio State, and Dayton Flyers sports. New episodes every morning.</itunes:summary>
-    <itunes:image href="${audioUrl}/podcast-cover.png"/>
+    <itunes:summary>Start your day informed with Hennigan's Huddle. Bryan Hennigan delivers a daily 10-15 minute briefing covering AI, Claude Code, Apple products, Autodesk and construction technology, NFL and Detroit Lions, Tigers, Pistons, Red Wings, Ohio State Buckeyes, Dayton Flyers, and South Carolina Gamecocks. New episodes every morning.</itunes:summary>
+    <itunes:image href="${baseUrl}/podcast-cover-v3.png"/>
     <itunes:owner>
       <itunes:name>Bryan Hennigan</itunes:name>
       <itunes:email>BryanHennigan@Hen-Solutions.com</itunes:email>
@@ -104,12 +109,13 @@ export const GET: APIRoute = async ({ request, locals }) => {
     <pubDate>${episodes.length > 0 ? new Date(episodes[0].pubDate).toUTCString() : new Date().toUTCString()}</pubDate>
     ${items}
     <item>
-      <title>Welcome to Bryan's Daily Podcast</title>
-      <description>Your personalized daily news briefing covering AI, Apple, Autodesk, and sports. New episodes drop daily — subscribe now!</description>
+      <title>Welcome to Hennigan's Huddle</title>
+      <description>Your personalized daily news briefing covering AI, Apple, Autodesk, and sports — a focused 10-15 minute daily format. New episodes drop daily — subscribe now!</description>
       <enclosure url="${baseUrl}/trailer.mp3" length="81127" type="audio/mpeg"/>
       <pubDate>Wed, 30 Apr 2026 12:00:00 +0000</pubDate>
       <itunes:duration>0:05</itunes:duration>
       <itunes:explicit>false</itunes:explicit>
+      <itunes:image href="${baseUrl}/podcast-cover-v3.png"/>
       <itunes:summary>Your personalized daily news briefing covering AI, Apple, Autodesk, and sports. New episodes drop daily — subscribe now!</itunes:summary>
       <itunes:episodeType>trailer</itunes:episodeType>
       <guid isPermaLink="false">trailer-001</guid>

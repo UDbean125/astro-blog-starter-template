@@ -1,5 +1,5 @@
 /**
- * Bryan's Daily Podcast — Cron Trigger Worker
+ * Hennigan's Huddle — Cron Trigger Worker
  *
  * This lightweight Worker fires on Cloudflare Cron Triggers (server-side, no Mac needed)
  * and calls the main podcast Worker's /api/cron endpoint to generate daily episodes.
@@ -37,7 +37,7 @@ export default {
 				method: 'GET',
 				signal: controller.signal,
 				headers: {
-					'User-Agent': 'BryansDailyCronWorker/1.0',
+					'User-Agent': 'HennigansHuddleCron/1.0',
 				},
 			});
 			clearTimeout(timeout);
@@ -71,7 +71,7 @@ export default {
 
 			try {
 				const response = await fetch(cronUrl, {
-					headers: { 'User-Agent': 'BryansDailyCronWorker/1.0-manual' },
+					headers: { 'User-Agent': 'HennigansHuddleCron/1.0-manual' },
 				});
 				const body = await response.text();
 				return new Response(JSON.stringify({
@@ -95,8 +95,8 @@ export default {
 		}
 
 		return new Response(JSON.stringify({
-			service: 'bryans-daily-cron',
-			description: 'Cloudflare Cron Trigger for Bryan\'s Daily Podcast',
+			service: 'hennigans-huddle-cron',
+			description: 'Cloudflare Cron Trigger for Hennigan\'s Huddle',
 			schedule: '11:00 UTC (7 AM ET) + 13:00 UTC (9 AM ET backup)',
 			manual_trigger: '/trigger',
 		}), {

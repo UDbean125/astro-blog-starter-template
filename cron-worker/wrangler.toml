@@ -1,6 +1,9 @@
-name = "podcast-cron-trigger"
-main = "index.js"
+name = "bryans-daily-cron"
+main = "src/index.ts"
 compatibility_date = "2025-10-08"
 
+[vars]
+PODCAST_WORKER_URL = "https://podcast.hhsolutions.cloud"
+
 [triggers]
-crons = ["0 11 * * *"]   # 11:00 UTC = 7:00 AM ET
+crons = ["0 12 * * *"]   # 12:00 UTC (8 AM ET) — single trigger, GitHub Actions is the backup

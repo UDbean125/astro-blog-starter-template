@@ -41,45 +41,71 @@ function formatDate(dateStr: string): string {
 <!doctype html>
 <html lang="en">
   <head>
-    <BaseHead title="Episodes — Bryan's Daily Podcast" description="Browse all episodes of Bryan's Daily Podcast with show notes and key takeaways" />
+    <BaseHead title="Episodes — Hennigan's Huddle" description="Browse all episodes of Hennigan's Huddle with show notes and key takeaways" />
     <style>
-      .episodes-header { text-align: center; margin-bottom: 2rem; }
-      .episodes-header h1 { font-size: 2rem; margin-bottom: 0.25rem; }
-      .episodes-header p { color: rgb(var(--gray)); font-size: 1.05rem; }
-      .episode-count { font-size: 0.9rem; color: rgb(var(--gray)); margin-bottom: 1.5rem; }
+      .page-header {
+        background: var(--hs-cream);
+        padding: 3rem 1.5rem 2.5rem;
+        text-align: center;
+      }
+      .page-header .section-label { margin-bottom: 0.5rem; }
+      .page-header h1 {
+        font-size: 2.25rem;
+        margin-bottom: 0.35rem;
+      }
+      .page-header p {
+        color: var(--hs-text-secondary);
+        font-size: 1.05rem;
+        margin: 0;
+      }
 
-      .episode-list { display: flex; flex-direction: column; gap: 1rem; max-width: 720px; margin: 0 auto; }
+      .episode-count {
+        font-size: 0.85rem;
+        color: var(--hs-text-light);
+        text-align: center;
+        margin-bottom: 1.5rem;
+      }
+
+      .episode-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        max-width: 800px;
+        margin: 0 auto;
+      }
 
       .episode-card {
-        border: 1px solid rgb(var(--gray-light));
-        border-radius: 12px;
-        padding: 1.25rem 1.5rem;
-        transition: border-color 0.15s, box-shadow 0.15s;
+        border: 1px solid var(--hs-border-light);
+        border-radius: var(--hs-radius);
+        padding: 1.5rem;
+        transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
         text-decoration: none;
         color: inherit;
         display: block;
+        background: var(--hs-white);
       }
       .episode-card:hover {
-        border-color: var(--accent);
-        box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        border-color: var(--hs-coral);
+        box-shadow: var(--hs-shadow-sm);
+        transform: translateY(-1px);
       }
 
-      .episode-card .ep-title {
-        font-size: 1.15rem;
+      .ep-title {
+        font-size: 1.1rem;
         font-weight: 700;
-        margin: 0 0 0.35rem 0;
-        color: rgb(var(--black));
+        margin: 0 0 0.3rem 0;
+        color: var(--hs-text);
       }
-      .episode-card .ep-meta {
-        font-size: 0.85rem;
-        color: rgb(var(--gray));
-        margin: 0 0 0.5rem 0;
+      .ep-meta {
+        font-size: 0.82rem;
+        color: var(--hs-text-light);
+        margin: 0 0 0.6rem 0;
       }
-      .episode-card .ep-summary {
-        font-size: 0.95rem;
-        color: rgb(var(--gray-dark));
+      .ep-summary {
+        font-size: 0.92rem;
+        color: var(--hs-text-secondary);
         margin: 0;
-        line-height: 1.5;
+        line-height: 1.55;
         display: -webkit-box;
         -webkit-line-clamp: 3;
         -webkit-box-orient: vertical;
@@ -90,38 +116,35 @@ function formatDate(dateStr: string): string {
         display: flex;
         flex-wrap: wrap;
         gap: 0.35rem;
-        margin-top: 0.6rem;
+        margin-top: 0.75rem;
       }
-      .category-tag {
-        font-size: 0.75rem;
-        background: rgba(var(--gray-light), 0.7);
-        color: rgb(var(--gray-dark));
-        padding: 0.2rem 0.6rem;
-        border-radius: 20px;
-      }
+
+      main { max-width: 900px; }
     </style>
   </head>
   <body>
     <Header />
-    <main>
-      <section class="episodes-header">
-        <h1>All Episodes</h1>
-        <p>Browse every episode with show notes and key takeaways</p>
-      </section>
 
-      <p class="episode-count" style="text-align: center;">{episodes.length} episodes</p>
+    <div class="page-header">
+      <p class="section-label">PODCAST</p>
+      <h1>All Episodes</h1>
+      <p>Browse every episode with show notes and key takeaways</p>
+    </div>
+
+    <main>
+      <p class="episode-count">{episodes.length} episodes</p>
 
       <div class="episode-list">
         {episodes.map(ep => (
           <a href={`/episodes/${ep.id}`} class="episode-card">
             <h2 class="ep-title">{ep.title}</h2>
             <p class="ep-meta">
-              {formatDate(ep.pubDate)} · {formatDuration(ep.duration)}
+              {formatDate(ep.pubDate)} &middot; {formatDuration(ep.duration)}
             </p>
             <p class="ep-summary">{ep.showNotes || ep.description}</p>
             <div class="category-tags">
               {ep.categories.map(cat => (
-                <span class="category-tag">{cat}</span>
+                <span class="tag">{cat}</span>
               ))}
             </div>
           </a>

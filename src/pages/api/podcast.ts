@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { VOICES } from '../../lib/voices';
 
 interface NewsItem {
   title: string;
@@ -49,10 +50,16 @@ const RSS_FEEDS: Record<string, { label: string; feeds: FeedConfig[] }> = {
       { name: 'AEC Tech', url: 'https://news.google.com/rss/search?q=construction+technology+OR+digital+twin+building+OR+AEC+software&hl=en-US&gl=US&ceid=US:en' },
     ],
   },
+  nfl: {
+    label: 'NFL',
+    feeds: [
+      { name: 'Detroit Lions', url: 'https://news.google.com/rss/search?q=Detroit+Lions+NFL&hl=en-US&gl=US&ceid=US:en' },
+      { name: 'NFL News', url: 'https://news.google.com/rss/search?q=NFL+trade+OR+NFL+draft+OR+NFL+free+agency+OR+NFL+playoff&hl=en-US&gl=US&ceid=US:en' },
+    ],
+  },
   detroit_sports: {
     label: 'Detroit Sports',
     feeds: [
-      { name: 'Detroit Lions', url: 'https://news.google.com/rss/search?q=Detroit+Lions+NFL&hl=en-US&gl=US&ceid=US:en' },
       { name: 'Detroit Pistons', url: 'https://news.google.com/rss/search?q=Detroit+Pistons+NBA&hl=en-US&gl=US&ceid=US:en' },
       { name: 'Detroit Red Wings', url: 'https://news.google.com/rss/search?q=Detroit+Red+Wings+NHL&hl=en-US&gl=US&ceid=US:en' },
       { name: 'Detroit Tigers', url: 'https://news.google.com/rss/search?q=Detroit+Tigers+MLB&hl=en-US&gl=US&ceid=US:en' },
@@ -61,29 +68,16 @@ const RSS_FEEDS: Record<string, { label: string; feeds: FeedConfig[] }> = {
   college_sports: {
     label: 'College Sports',
     feeds: [
-      { name: 'Ohio State Buckeyes', url: 'https://news.google.com/rss/search?q=Ohio+State+Buckeyes+football+OR+Ohio+State+athletics&hl=en-US&gl=US&ceid=US:en' },
-      { name: 'Dayton Flyers', url: 'https://news.google.com/rss/search?q=Dayton+Flyers+basketball+OR+Dayton+Flyers+NCAA&hl=en-US&gl=US&ceid=US:en' },
+      { name: 'Ohio State Buckeyes Football', url: 'https://news.google.com/rss/search?q=Ohio+State+Buckeyes+football+OR+Ohio+State+Big+Ten&hl=en-US&gl=US&ceid=US:en' },
+      { name: 'Dayton Flyers Basketball', url: 'https://news.google.com/rss/search?q=Dayton+Flyers+basketball+OR+Dayton+Flyers+NCAA+OR+Dayton+A-10&hl=en-US&gl=US&ceid=US:en' },
+      { name: 'South Carolina Gamecocks Football', url: 'https://news.google.com/rss/search?q=South+Carolina+Gamecocks+football+OR+South+Carolina+SEC&hl=en-US&gl=US&ceid=US:en' },
     ],
   },
 };
 
-const VOICES: Record<string, string> = {
-  'elevenlabs-bryan': 'Bryan (My Voice)',
-  'en-US-AndrewNeural': 'Andrew (Male, US)',
-  'en-US-BrianNeural': 'Brian (Male, US)',
-  'en-US-ChristopherNeural': 'Christopher (Male, US)',
-  'en-US-GuyNeural': 'Guy (Male, US)',
-  'en-US-AriaNeural': 'Aria (Female, US)',
-  'en-US-JennyNeural': 'Jenny (Female, US)',
-  'en-US-AvaNeural': 'Ava (Female, US)',
-  'en-US-EmmaNeural': 'Emma (Female, US)',
-  'en-GB-RyanNeural': 'Ryan (Male, UK)',
-  'en-GB-SoniaNeural': 'Sonia (Female, UK)',
-  'en-AU-WilliamNeural': 'William (Male, AU)',
-  'en-AU-NatashaNeural': 'Natasha (Female, AU)',
-};
+// VOICES is now imported from ../../lib/voices
 
-const ELEVENLABS_VOICE_ID = 'T8Kic09vy1V4X00KPL5g';
+const ELEVENLABS_VOICE_ID = 'smW9HWtDdL6aPelXioDK';
 
 // --- Helpers ---
 
@@ -257,7 +251,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const elevenLabsKey = runtime?.env?.ELEVENLABS_API_KEY || import.meta.env.ELEVENLABS_API_KEY || '';
 
-    // Generate a unique job ID and return it immediately
+    // Generate a unique job ID
     const jobId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     await setJobStatus(kv, jobId, {
       status: 'pending',
@@ -265,24 +259,101 @@ export const POST: APIRoute = async ({ request, locals }) => {
       startedAt: new Date().toISOString(),
     });
 
-    // Run the heavy pipeline in the background via waitUntil
-    const ctx = runtime?.ctx;
-    const generatePromise = generatePodcastAsync(kv, jobId, categories, voice, apiKey, elevenLabsKey);
+    // Use a streaming response to keep the Worker alive during the full pipeline.
+    // waitUntil only gives 30s after response — not enough for Claude API + TTS.
+    // Streaming keeps the connection open → unlimited wall-clock time.
+    const { readable, writable } = new TransformStream();
+    const writer = writable.getWriter();
+    const encoder = new TextEncoder();
 
-    if (ctx?.waitUntil) {
-      ctx.waitUntil(generatePromise);
-    } else {
-      // Fallback: run inline (will still work but may timeout on very slow connections)
-      generatePromise.catch((err: any) => console.error('Background generation error:', err));
-    }
+    // Send jobId as the first line immediately
+    writer.write(encoder.encode(JSON.stringify({ jobId }) + '\n'));
 
-    return new Response(JSON.stringify({ jobId }), { headers });
+    // Run the pipeline inline, sending keep-alive pings every 15s
+    (async () => {
+      const keepAlive = setInterval(() => {
+        writer.write(encoder.encode('\n')).catch(() => {});
+      }, 15_000);
+      try {
+        await generatePodcastAsync(kv, jobId, categories, voice, apiKey, elevenLabsKey);
+        writer.write(encoder.encode(JSON.stringify({ done: true }) + '\n')).catch(() => {});
+      } catch (err: any) {
+        console.error('Pipeline error:', err);
+        writer.write(encoder.encode(JSON.stringify({ error: err?.message }) + '\n')).catch(() => {});
+      } finally {
+        clearInterval(keepAlive);
+        writer.close().catch(() => {});
+      }
+    })();
+
+    return new Response(readable, {
+      headers: { 'Content-Type': 'application/x-ndjson', 'Access-Control-Allow-Origin': '*' },
+    });
 
   } catch (error: any) {
     console.error('Podcast start error:', error);
     return new Response(JSON.stringify({ error: `Server error: ${error?.message || 'Unknown error'}` }), { status: 500, headers });
   }
 };
+
+// --- Stream Claude API response to avoid timeout ---
+async function streamClaudeResponse(apiKey: string, prompt: string, maxTokens: number): Promise<string> {
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: maxTokens,
+      stream: true,
+      messages: [{ role: 'user', content: prompt }],
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    console.error('Claude API error:', response.status, errText);
+    throw new Error(`AI generation failed (${response.status}): ${errText.slice(0, 200)}`);
+  }
+
+  // Read the SSE stream and accumulate text deltas
+  const reader = response.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let text = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() || ''; // keep incomplete line in buffer
+
+    for (const line of lines) {
+      if (!line.startsWith('data: ')) continue;
+      const data = line.slice(6).trim();
+      if (data === '[DONE]') continue;
+      try {
+        const event = JSON.parse(data);
+        if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
+          text += event.delta.text;
+        }
+        if (event.type === 'error') {
+          throw new Error(`Claude stream error: ${event.error?.message || JSON.stringify(event.error)}`);
+        }
+      } catch (e: any) {
+        if (e.message?.startsWith('Claude stream error')) throw e;
+        // Skip unparseable lines (e.g. event: lines)
+      }
+    }
+  }
+
+  return text;
+}
 
 // --- Background generation pipeline ---
 async function generatePodcastAsync(
@@ -345,62 +416,84 @@ async function generatePodcastAsync(
 
     const today = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-    const prompt = `You are Bryan Hennigan, host of "Bryan's Daily Podcast" — a sharp, 10-minute daily news briefing that blends tech, sports, and industry insights. You're a senior account manager in AEC/construction software who's deeply passionate about AI, Apple, and Detroit sports. Your audience is professionals who want to start their day informed without sifting through dozens of feeds.
+    const prompt = `You are Bryan Hennigan, host of "Hennigan's Huddle" — a daily news briefing that blends tech, sports, and industry insights with real personality and honest opinions.
 
-Generate a podcast script of approximately 1,500 words.
+WHO BRYAN IS (use to shape the voice — weave details in subtly, not all at once):
+- Grew up in Detroit, Michigan. Blue-collar Midwest kid. Graduated from the University of Dayton (go Flyers).
+- 15+ years in enterprise software — strategic account management in AEC/construction tech, PLM, Autodesk, Graitec. He's seen every buzzword cycle come and go and knows which ones are real.
+- Now lives on Lake Murray, South Carolina with his big family. Traded Detroit winters for lake sunsets but kept every ounce of the Motor City edge.
+- Founded Hen Solutions LLC — building AI-powered tools and content. He's not just covering AI, he's building with it every day.
+- Middle-aged dad. Big family. Juggles work, kids, side hustles, and an unreasonable number of screens. Your listeners relate to this.
+- Die-hard Detroit sports fan. Lions, Tigers, Pistons, Red Wings. Also bleeds Dayton Flyers basketball (alma mater) and Ohio State Buckeyes football.
+
+PERSONALITY — THIS IS CRITICAL:
+- Bryan has STRONG OPINIONS. He doesn't hedge. He tells you what he thinks and why. He calls out corporate BS, overhyped announcements, and vaporware. He also gets genuinely fired up when something is actually good.
+- He's FUNNY. Dry humor, sarcasm, self-deprecating dad jokes, pop culture references. He sounds like the smartest, funniest guy at a tailgate, not a news anchor.
+- He uses ADULT LANGUAGE naturally — damn, hell, bullshit, ass, pissed off. Like seasoning, not the main course. A well-placed "that's bullshit" is more effective than cursing every sentence. Never use anything beyond PG-13 level.
+- He makes it PERSONAL. 1-2 subtle references per episode, max. Examples: "I'm sitting on the dock at Lake Murray reading this and I can't believe what I'm seeing," or "I've been selling software to GCs since before BIM was a thing — this is either going to change everything or change nothing," or "My oldest asked me to explain blockchain last night and honestly I think he understood it better than most CEOs."
+- He CONNECTS with listeners. He's the sharp friend who reads everything so you don't have to. He respects your intelligence — no dumbing down, no corporate speak, no "synergizing our paradigm shift."
+
+Generate a podcast script of approximately 1,800 words (MINIMUM 1,500 words — critical for episode length). MUST be at least 10 minutes at ~150 wpm. Target 10-15 minutes. Going past 15 minutes is fine but NEVER under 10.
 
 Today's date: ${today}
 Episode number: ${episodeNumber}
 
 STRUCTURE & TIMING:
-1. COLD OPEN (~15 seconds): Start with the single most compelling headline of the day as a hook. "Here's what you need to know today..." Then transition to the greeting.
-2. GREETING (~15 seconds): "Welcome to episode ${episodeNumber} of Bryan's Daily Podcast, your daily news briefing. I'm Bryan Hennigan, and today is ${today}." Quick 2-3 word preview of each segment.
-3. AI & TECHNOLOGY (~4 minutes): Lead with the biggest AI stories. Prioritize practical implications — what does this mean for people building with AI, working in tech, or running businesses? Cover Claude, Anthropic, OpenAI, and emerging tools. Add your take on what matters and what's noise.
-4. APPLE (~2 minutes): Apple product updates, OS releases, hardware, and ecosystem news. Focus on what's actionable for users.
-5. GRAITEC & AUTODESK (~1 minute): AEC industry tech — Revit, BIM, construction software, digital transformation in the built environment. Connect to broader industry trends.
-6. SPORTS ROUNDUP (~2.5 minutes): Energetic, opinionated sports coverage:
-   - Detroit Lions (NFL) — lead with them
-   - Detroit Tigers (MLB)
-   - Detroit Pistons (NBA)
-   - Detroit Red Wings (NHL)
-   - Ohio State Buckeyes Football (NCAA)
-   - Dayton Flyers Men's Basketball (NCAA)
-   Include scores in "Team XX, Opponent XX" format when available. Give each team 2-3 punchy sentences. Show genuine fandom — this isn't ESPN neutral, you're a Detroit guy.
-7. SIGN-OFF (~30 seconds): "That's your briefing for ${today}." Tease tomorrow's potential stories if possible. "I'm Bryan Hennigan — have a great day, and I'll see you tomorrow."
+1. COLD OPEN (~15 seconds): Hit them with the most jaw-dropping or infuriating headline of the day. Make them lean in. Then transition to the greeting.
+2. GREETING (~15 seconds): "Welcome to episode ${episodeNumber} of Hennigan's Huddle. I'm Bryan Hennigan, and today is ${today}." Quick preview of what's coming — make it sound like something they can't skip.
+3. AI & TECHNOLOGY (~3-4 minutes): Lead with the biggest AI stories. Don't just report — give your TAKE. What's real? What's hype? Cover Claude, Anthropic, OpenAI, and emerging tools. Be opinionated. Go deep on the top 1-2 stories.
+4. APPLE (~2 minutes): Apple news with personality. Not just specs — what does this mean for people who actually use this stuff?
+5. GRAITEC & AUTODESK (~2 minutes): AEC industry tech — Revit, BIM, construction software. Connect it to real job sites and real workflows.
+6. SPORTS ROUNDUP (~3-4 minutes): THIS IS WHERE YOU LET LOOSE. Opinionated, emotional, homer sports coverage. Hit the biggest stories:
+   - NFL — Lead with the Detroit Lions (you bleed Honolulu Blue), but also cover major league-wide stories, trades, drama, and playoff implications. You're a football junkie, not just a Lions fan.
+   - Detroit Tigers (MLB) — suffering builds character.
+   - Detroit Pistons (NBA) — the rebuild, the hope, the pain.
+   - Detroit Red Wings (NHL) — Original Six loyalty runs deep.
+   - Ohio State Buckeyes Football (NCAA) — THE Ohio State. Big Ten pride.
+   - University of Dayton Flyers Men's Basketball (NCAA) — alma mater, always rep the Flyers. A-10 conference coverage when relevant.
+   - University of South Carolina Gamecocks Football (NCAA) — your adopted home team. You live in SC now, you've got skin in the game. SEC coverage when it matters.
+   Include scores when available. Give each team 2-3 punchy sentences. Talk trash, show love, be a real fan. This isn't SportsCenter neutral — you grew up in Detroit, went to school in Dayton, and now live on Lake Murray in South Carolina. You've got loyalties in three states and no apologies.
+7. SIGN-OFF (~30 seconds): "That's your huddle for ${today}." Maybe a parting joke or thought. "I'm Bryan Hennigan — have a great day, and I'll catch you tomorrow on Hennigan's Huddle."
 
-VOICE & STYLE:
+FORMAT RULES (NON-NEGOTIABLE):
 - Write ONLY spoken words. Zero stage directions, sound cues, brackets, or formatting marks.
 - No markdown whatsoever — no #, *, ---, bold, headers, or bullet characters.
 - Plain text paragraphs only, separated by blank lines.
 - Short paragraphs (2-3 sentences) for natural speech pacing.
-- Conversational, confident, and knowledgeable — you're the well-informed friend who reads everything so they don't have to.
-- Use natural transitions between segments ("Shifting gears to Apple...", "Now let's talk sports...").
-- Vary sentence length. Mix quick punchy lines with longer analytical ones.
-- Occasionally share a brief personal take or opinion — this is what separates you from generic news bots.
-- For sports, be energetic and show emotion. You care about these teams.
+- Vary sentence length. Quick punches mixed with longer analytical riffs.
 
 NEWS STORIES TO COVER:
 
 ${newsText}`;
 
-    const claudeResponse = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 4096, messages: [{ role: 'user', content: prompt }] }),
-    });
+    // Use streaming to avoid timeout — tokens arrive incrementally so the
+    // connection stays alive for the entire generation (no 90s cliff).
+    let script = await streamClaudeResponse(apiKey, prompt, 4000);
 
-    if (!claudeResponse.ok) {
-      const errText = await claudeResponse.text();
-      console.error('Claude API error:', claudeResponse.status, errText);
-      await setJobStatus(kv, jobId, { status: 'error', error: `AI generation failed (${claudeResponse.status}).` });
+    if (!script) {
+      await setJobStatus(kv, jobId, { status: 'error', error: 'AI script generation failed — no text returned.' });
       return;
     }
 
-    const claudeData: any = await claudeResponse.json();
-    const script = claudeData.content?.[0]?.text || 'Failed to generate script.';
-    const wordCount = script.split(/\s+/).length;
+    let wordCount = script.split(/\s+/).length;
+
+    // Enforce minimum word count — retry once if too short for 10+ minutes
+    if (wordCount < 1500) {
+      console.log(`Script too short (${wordCount} words). Retrying with stronger prompt...`);
+      await setJobStatus(kv, jobId, { status: 'generating_script', step: `Script was ${wordCount} words — regenerating longer version...` });
+      const retryScript = await streamClaudeResponse(
+        apiKey,
+        prompt + '\n\nIMPORTANT: Your previous attempt was only ' + wordCount + ' words. This episode MUST NEVER be under 10 minutes. Target 1,500-2,250 words (10-15 minutes at 150 wpm). Expand each section with more analysis, stronger opinions, more hot takes, deeper sports commentary, humor, and personal perspective. Add more personality — not filler. Do NOT summarize — elaborate and opine.',
+        4000,
+      );
+      if (retryScript && retryScript.split(/\s+/).length > wordCount) {
+        script = retryScript;
+        wordCount = script.split(/\s+/).length;
+        console.log(`Retry succeeded: ${wordCount} words`);
+      }
+    }
     const estimatedMinutes = Math.round(wordCount / 150);
-    const title = `Ep. ${episodeNumber} — Bryan's Daily Podcast — ${today}`;
+    const title = `Ep. ${episodeNumber} — Hennigan's Huddle — ${today}`;
 
     // STEP 2b: Generate show notes
     await setJobStatus(kv, jobId, { status: 'generating_show_notes', step: 'Creating show notes...' });
@@ -424,11 +517,15 @@ Keep it to 6-10 bullet points max. Be specific about what was discussed, not gen
 SCRIPT:
 ${script.slice(0, 6000)}`;
 
+      const summaryController = new AbortController();
+      const summaryTimeout = setTimeout(() => summaryController.abort(), 30_000);
       const summaryResponse = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({ model: 'claude-haiku-4-5', max_tokens: 1024, messages: [{ role: 'user', content: summaryPrompt }] }),
+        signal: summaryController.signal,
       });
+      clearTimeout(summaryTimeout);
 
       if (summaryResponse.ok) {
         const summaryData: any = await summaryResponse.json();
@@ -439,7 +536,7 @@ ${script.slice(0, 6000)}`;
     }
 
     if (!showNotes) {
-      showNotes = `Episode ${episodeNumber} of Bryan's Daily Podcast covering ${selectedLabels.join(', ')}. ${uniqueItems.length} stories in ~${estimatedMinutes} minutes.`;
+      showNotes = `Episode ${episodeNumber} of Hennigan's Huddle covering ${selectedLabels.join(', ')}. ${uniqueItems.length} stories in ~${estimatedMinutes} minutes.`;
     }
 
     // STEP 3: Generate audio
@@ -497,7 +594,7 @@ ${script.slice(0, 6000)}`;
                 // Wait 2s, 5s before retries
                 await new Promise(r => setTimeout(r, attempt === 1 ? 2000 : 5000));
               }
-              const elResponse = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}`, {
+              const elResponse = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}?output_format=mp3_44100_96`, {
                 method: 'POST',
                 headers: {
                   'xi-api-key': elevenLabsKey,
@@ -506,8 +603,8 @@ ${script.slice(0, 6000)}`;
                 },
                 body: JSON.stringify({
                   text: chunks[i],
-                  model_id: 'eleven_multilingual_v2',
-                  voice_settings: { stability: 0.5, similarity_boost: 0.75 },
+                  model_id: 'eleven_turbo_v2',
+                  voice_settings: { stability: 0.70, similarity_boost: 0.85, style: 0.30 },
                 }),
               });
 

@@ -1,6 +1,7 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
+import { VOICES, DEFAULT_VOICE } from '../lib/voices';
 
 // Fetch recent episodes from KV for the episode list
 interface Episode {
@@ -46,7 +47,7 @@ function formatDateLong(dateStr: string): string {
 <!doctype html>
 <html lang="en">
   <head>
-    <BaseHead title="Bryan's Daily Podcast — AI, Tech, Sports & More" description="Your 10-minute daily news briefing covering AI, Apple, AEC tech, and Detroit sports. Powered by Hen Solutions LLC." />
+    <BaseHead title="Hennigan's Huddle — AI, Tech, Sports & More" description="Your 10-15 minute daily news briefing covering AI, Apple, AEC tech, and Detroit sports. Powered by Hen Solutions LLC." />
     <style is:inline>
       /* ===== HEN SOLUTIONS BRAND SYSTEM ===== */
       :root {
@@ -397,7 +398,7 @@ function formatDateLong(dateStr: string): string {
       <a href="/" class="brand">
         <div class="brand-icon">H</div>
         <div>
-          <span class="brand-text">Bryan's Daily Podcast</span>
+          <span class="brand-text">Hennigan's Huddle</span>
           <span class="brand-sub">by Hen Solutions LLC</span>
         </div>
       </a>
@@ -413,7 +414,7 @@ function formatDateLong(dateStr: string): string {
     <section class="hero">
       <div class="hero-content">
         <div class="hero-badge"><span class="pulse"></span> New episode daily at 6 AM ET</div>
-        <h1>Your Daily <span class="gold">10-Minute</span> News Briefing</h1>
+        <h1>Your Daily <span class="gold">20-Minute</span> News Briefing</h1>
         <p class="subtitle">AI, Apple, AEC tech, and Detroit sports — delivered in your ear every morning so you start the day informed.</p>
         <div class="subscribe-row">
           <a href="https://podcasts.apple.com/podcast/bryans-daily-podcast/id1895785845" target="_blank" class="sub-btn primary">
@@ -445,7 +446,7 @@ function formatDateLong(dateStr: string): string {
           <div class="stat-label">Topic Categories</div>
         </div>
         <div class="stat-card">
-          <div class="stat-num">~10</div>
+          <div class="stat-num">~20</div>
           <div class="stat-label">Minutes Each</div>
         </div>
       </div>
@@ -495,6 +496,10 @@ function formatDateLong(dateStr: string): string {
             <span class="chip-dot"></span> Graitec & Autodesk
           </label>
           <label class="topic-chip selected">
+            <input type="checkbox" name="category" value="nfl" checked />
+            <span class="chip-dot"></span> NFL
+          </label>
+          <label class="topic-chip selected">
             <input type="checkbox" name="category" value="detroit_sports" checked />
             <span class="chip-dot"></span> Detroit Sports
           </label>
@@ -506,7 +511,11 @@ function formatDateLong(dateStr: string): string {
 
         <div class="voice-section">
           <label>Voice:</label>
-          <select id="voice"><option value="elevenlabs-bryan">Bryan (My Voice)</option></select>
+          <select id="voice">
+            {Object.entries(VOICES).map(([id, name]) => (
+              <option value={id} selected={id === DEFAULT_VOICE}>{name}</option>
+            ))}
+          </select>
           <button id="preview-btn" class="preview-voice-btn">Preview</button>
         </div>
         <audio id="preview-audio"></audio>
@@ -570,66 +579,66 @@ function formatDateLong(dateStr: string): string {
       <p>&copy; {new Date().getFullYear()} <a href="https://henbusinesssolutions.com">Hen Solutions LLC</a>. All rights reserved.</p>
     </footer>
 
-    <script>
+    <script is:inline>
       // Topic chips
-      document.querySelectorAll('.topic-chip').forEach(chip => {
-        chip.addEventListener('click', () => {
-          const cb = chip.querySelector('input') as HTMLInputElement;
+      document.querySelectorAll('.topic-chip').forEach(function(chip) {
+        chip.addEventListener('click', function() {
+          var cb = chip.querySelector('input');
           cb.checked = !cb.checked;
           chip.classList.toggle('selected', cb.checked);
         });
       });
 
       // Refs
-      const generateBtn = document.getElementById('generate-btn') as HTMLButtonElement;
-      const loadingEl = document.getElementById('loading')!;
-      const loadingText = document.getElementById('loading-text')!;
-      const loadingSub = document.getElementById('loading-sub')!;
-      const errorEl = document.getElementById('error')!;
-      const successEl = document.getElementById('success')!;
-      const voiceSelect = document.getElementById('voice') as HTMLSelectElement;
-      const genResult = document.getElementById('gen-result')!;
-      const genTitle = document.getElementById('gen-title')!;
-      const genMeta = document.getElementById('gen-meta')!;
-      const genAudio = document.getElementById('gen-audio') as HTMLAudioElement;
-      const genScript = document.getElementById('gen-script')!;
-      const previewBtn = document.getElementById('preview-btn') as HTMLButtonElement;
-      const previewAudio = document.getElementById('preview-audio') as HTMLAudioElement;
+      var generateBtn = document.getElementById('generate-btn');
+      var loadingEl = document.getElementById('loading');
+      var loadingText = document.getElementById('loading-text');
+      var loadingSub = document.getElementById('loading-sub');
+      var errorEl = document.getElementById('error');
+      var successEl = document.getElementById('success');
+      var voiceSelect = document.getElementById('voice');
+      var genResult = document.getElementById('gen-result');
+      var genTitle = document.getElementById('gen-title');
+      var genMeta = document.getElementById('gen-meta');
+      var genAudio = document.getElementById('gen-audio');
+      var genScript = document.getElementById('gen-script');
+      var previewBtn = document.getElementById('preview-btn');
+      var previewAudio = document.getElementById('preview-audio');
 
-      let podcastScript = '';
-      let audioFilename = '';
+      var podcastScript = '';
+      var audioFilename = '';
 
       // Load voices
-      fetch('/api/podcast').then(r => r.json()).then(voices => {
+      fetch('/api/podcast').then(function(r) { return r.json(); }).then(function(voices) {
         if (!Array.isArray(voices)) return;
         voiceSelect.innerHTML = '';
-        for (const v of voices) {
-          const opt = document.createElement('option');
-          opt.value = v.id; opt.textContent = v.name;
+        for (var i = 0; i < voices.length; i++) {
+          var opt = document.createElement('option');
+          opt.value = voices[i].id; opt.textContent = voices[i].name;
           voiceSelect.appendChild(opt);
         }
         voiceSelect.value = 'elevenlabs-bryan';
-      }).catch(() => {});
+      }).catch(function() {});
 
       // Voice preview
-      previewBtn.addEventListener('click', async () => {
+      previewBtn.addEventListener('click', async function() {
         previewBtn.disabled = true; previewBtn.textContent = 'Loading...';
         previewAudio.style.display = 'none';
         try {
-          const res = await fetch('/api/preview-voice', {
+          var res = await fetch('/api/preview-voice', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ voice: voiceSelect.value }),
           });
           if (!res.ok) throw new Error();
-          const blob = await res.blob();
+          var blob = await res.blob();
           previewAudio.src = URL.createObjectURL(blob);
           previewAudio.style.display = 'block';
           previewAudio.play();
-        } catch { showError('Voice preview failed.'); }
+        } catch(e) { showError('Voice preview failed.'); }
         finally { previewBtn.disabled = false; previewBtn.textContent = 'Preview'; }
       });
 
-      const STEP_LABELS: Record<string, string> = {
+      var STEP_LABELS = {
         pending: 'Starting podcast generation...',
         fetching_news: 'Fetching latest news...',
         generating_script: 'Writing your podcast script...',
@@ -638,7 +647,7 @@ function formatDateLong(dateStr: string): string {
         publishing: 'Publishing episode...',
       };
 
-      async function pollJobStatus(jobId: string): Promise<any> {
+      async function pollJobStatus(jobId) {
         for (let i = 0; i < 120; i++) {
           await new Promise(r => setTimeout(r, 3000));
           try {
@@ -655,7 +664,7 @@ function formatDateLong(dateStr: string): string {
       }
 
       generateBtn.addEventListener('click', async () => {
-        const categories = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="category"]:checked')).map(el => el.value);
+        const categories = Array.from(document.querySelectorAll('input[name="category"]:checked')).map(el => el.value);
         if (categories.length === 0) { showError('Select at least one topic.'); return; }
 
         hideError(); hideSuccess();
@@ -668,9 +677,20 @@ function formatDateLong(dateStr: string): string {
         try {
           const startRes = await fetch('/api/podcast', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ categories, voice: voiceSelect.value }),
+            body: JSON.stringify({ categories, voice: voiceSelect.value, force: true }),
           });
-          const startData = await startRes.json();
+          // Response is a stream — read just the first line for the jobId
+          let startData: any;
+          if (startRes.body) {
+            const reader = startRes.body.getReader();
+            const decoder = new TextDecoder();
+            const { value } = await reader.read();
+            const firstLine = decoder.decode(value).split('\n')[0];
+            startData = JSON.parse(firstLine);
+            // Don't await the rest — let it stream in the background to keep the Worker alive
+          } else {
+            startData = await startRes.json();
+          }
 
           if (!startRes.ok || startData.error) {
             showError(startData.error || 'Failed to start.'); loadingEl.classList.remove('visible'); generateBtn.disabled = false; return;
@@ -702,29 +722,29 @@ function formatDateLong(dateStr: string): string {
       });
 
       // Actions
-      document.getElementById('dl-audio-btn')!.addEventListener('click', () => {
+      document.getElementById('dl-audio-btn').addEventListener('click', () => {
         if (!audioFilename) return;
         const a = document.createElement('a');
         a.href = `/api/episodes/${audioFilename}`;
-        a.download = `bryans-daily-${new Date().toISOString().split('T')[0]}.mp3`;
+        a.download = `hennigans-huddle-${new Date().toISOString().split('T')[0]}.mp3`;
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
       });
-      document.getElementById('dl-script-btn')!.addEventListener('click', () => {
+      document.getElementById('dl-script-btn').addEventListener('click', () => {
         const blob = new Blob([podcastScript], { type: 'text/plain' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `bryans-daily-${new Date().toISOString().split('T')[0]}.txt`;
+        a.download = `hennigans-huddle-${new Date().toISOString().split('T')[0]}.txt`;
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
       });
-      document.getElementById('copy-btn')!.addEventListener('click', async () => {
+      document.getElementById('copy-btn').addEventListener('click', async () => {
         await navigator.clipboard.writeText(podcastScript);
-        const btn = document.getElementById('copy-btn')!;
+        const btn = document.getElementById('copy-btn');
         btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy Script', 2000);
       });
 
-      function showError(msg: string) { errorEl.textContent = msg; errorEl.style.display = 'block'; }
+      function showError(msg) { errorEl.textContent = msg; errorEl.style.display = 'block'; }
       function hideError() { errorEl.style.display = 'none'; }
-      function showSuccess(msg: string) { successEl.textContent = msg; successEl.style.display = 'block'; }
+      function showSuccess(msg) { successEl.textContent = msg; successEl.style.display = 'block'; }
       function hideSuccess() { successEl.style.display = 'none'; }
     </script>
   </body>
