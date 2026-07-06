@@ -55,7 +55,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
   if (!bucket) {
     return new Response(JSON.stringify({
-      error: 'VIDEOS_R2 binding not available. Create the bucket ("wrangler r2 bucket create hennigans-huddle-videos") and redeploy.',
+      error: 'VIDEOS_R2 binding not available. Video hosting is not activated yet — '
+        + 'enable R2 on the Cloudflare account, run "wrangler r2 bucket create '
+        + 'hennigans-huddle-videos", add the r2_buckets binding to wrangler.json '
+        + '(see VIDEO-HOSTING.md), and redeploy.',
     }), { status: 500, headers });
   }
 

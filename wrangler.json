@@ -16,12 +16,6 @@
 			"id": "5463415327164719b168f7dd0752de29"
 		}
 	],
-	"r2_buckets": [
-		{
-			"binding": "VIDEOS_R2",
-			"bucket_name": "hennigans-huddle-videos"
-		}
-	],
 	"observability": {
 		"enabled": true
 	},
