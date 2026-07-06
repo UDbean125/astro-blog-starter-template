@@ -680,7 +680,7 @@ function formatDateLong(dateStr: string): string {
             body: JSON.stringify({ categories, voice: voiceSelect.value, force: true }),
           });
           // Response is a stream — read just the first line for the jobId
-          let startData: any;
+          let startData;
           if (startRes.body) {
             const reader = startRes.body.getReader();
             const decoder = new TextDecoder();
