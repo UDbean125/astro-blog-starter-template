@@ -14,6 +14,8 @@ interface Episode {
   pubDate: string;
   duration: number;
   categories: string[];
+  videoFilename?: string;
+  videoSize?: number;
 }
 
 const { id } = Astro.params;
@@ -103,6 +105,28 @@ const ogDescription = showNotes.slice(0, 200).replace(/\n/g, ' ');
         border-radius: 8px;
       }
 
+      .video-player {
+        background: var(--hs-text);
+        border-radius: var(--hs-radius);
+        padding: 1.25rem;
+        margin: 0 auto 1.25rem;
+        max-width: 800px;
+      }
+      .video-player video {
+        width: 100%;
+        border-radius: 8px;
+        display: block;
+        background: #000;
+        aspect-ratio: 16 / 9;
+      }
+      .video-player .video-label {
+        color: var(--hs-cream, #fff);
+        font-size: 0.8rem;
+        opacity: 0.8;
+        margin: 0.6rem 0 0;
+        text-align: center;
+      }
+
       .show-notes {
         max-width: 800px;
         margin: 0 auto 2.5rem;
@@ -173,6 +197,19 @@ const ogDescription = showNotes.slice(0, 200).replace(/\n/g, ' ');
         </div>
       </div>
 
+      {episode.videoFilename && (
+        <div class="video-player">
+          <video
+            controls
+            preload="metadata"
+            playsinline
+            poster="/podcast-cover-v3.png"
+            src={`/api/videos/${episode.videoFilename}`}
+          ></video>
+          <p class="video-label">Video episode &middot; prefer audio? Player below.</p>
+        </div>
+      )}
+
       <div class="audio-player">
         <audio controls preload="metadata" src={`/api/episodes/${episode.filename}`}></audio>
       </div>
@@ -191,6 +228,7 @@ const ogDescription = showNotes.slice(0, 200).replace(/\n/g, ' ');
 
       <div class="feed-cta">
         Subscribe in your favorite podcast app: <a href="/api/feed.xml">RSS Feed</a>
+        &middot; <a href="/api/video-feed.xml">Video Feed</a>
       </div>
     </main>
     <Footer />
