@@ -2,7 +2,9 @@
 	"account_id": "167ed0bc5bf754d472723e6b117788af",
 	"name": "bryans-daily-podcast",
 	"compatibility_date": "2025-10-08",
-	"compatibility_flags": ["nodejs_compat"],
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
 	"main": "./dist/_worker.js/index.js",
 	"assets": {
 		"directory": "./dist",
@@ -27,10 +29,26 @@
 	},
 	"upload_source_maps": true,
 	"workers_dev": true,
+	"routes": [
+		{
+			"pattern": "podcast.hhsolutions.cloud/api/video-feed.xml*",
+			"zone_name": "hhsolutions.cloud"
+		},
+		{
+			"pattern": "podcast.hhsolutions.cloud/api/videos/*",
+			"zone_name": "hhsolutions.cloud"
+		},
+		{
+			"pattern": "podcast.hhsolutions.cloud/api/push-video*",
+			"zone_name": "hhsolutions.cloud"
+		}
+	],
 	"limits": {
 		"cpu_ms": 300000
 	},
 	"triggers": {
-		"crons": ["0 09 * * *"]
+		"crons": [
+			"0 09 * * *"
+		]
 	}
 }

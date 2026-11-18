@@ -1,48 +1,62 @@
-# Video hosting activation (R2)
+# Video hosting (R2) — live since 2026-11-18 ET
 
-The video-episode endpoints (`/api/push-video`, `/api/videos/*`,
-`/api/video-feed.xml`) and the episode-page video player are all in place and
-deploy safely **without** R2 — they simply return a clear 500 ("video hosting
-not activated yet") until the R2 bucket binding is added.
+The video edition is live. Nothing in this file is pending.
 
-The R2 binding is intentionally **not** in `wrangler.json` yet, because R2 is
-not currently enabled on this Cloudflare account. Declaring a binding to a
-bucket that doesn't exist makes `wrangler deploy` fail, which would take the
-whole podcast site's deploy down with it. Keep the binding out until the
-one-time setup below is done.
+| Piece | State |
+| --- | --- |
+| R2 | Enabled on account `167ed0bc5bf754d472723e6b117788af` |
+| Bucket | `hennigans-huddle-videos` (created 2026-07-18) |
+| Binding | `VIDEOS_R2` in `wrangler.json` |
+| Objects | `videos/episode-YYYY-MM-DD.mp4` |
+| Feed | `https://podcast.hhsolutions.cloud/api/video-feed.xml` |
+| Streaming | `https://podcast.hhsolutions.cloud/api/videos/episode-YYYY-MM-DD.mp4` (Range-aware, 206) |
+| Ingest | `POST /api/push-video?key=<CRON_SECRET>&filename=episode-YYYY-MM-DD.mp4` (raw MP4 body) |
 
-## One-time activation
+## How the custom domain reaches these routes
 
-1. **Enable R2** for the account in the Cloudflare dashboard
-   (Dashboard → R2 → *Enable*). R2 has a free tier; no card is charged for the
-   volumes this podcast uses.
+`podcast.hhsolutions.cloud/*` is owned by the `hen-solutions-proxy` Worker, which
+forwards an allowlist of podcast paths to `bryans-daily-podcast.jwnjw86xr7.workers.dev`
+and sends everything else to the Hen Solutions marketing site. The video paths are
+not on that allowlist, so this Worker declares three more-specific zone routes in
+`wrangler.json` (`routes`), which Cloudflare prefers over the proxy's catch-all:
 
-2. **Create the bucket:**
+- `podcast.hhsolutions.cloud/api/video-feed.xml*`
+- `podcast.hhsolutions.cloud/api/videos/*`
+- `podcast.hhsolutions.cloud/api/push-video*`
 
-   ```bash
-   npx wrangler r2 bucket create hennigans-huddle-videos
-   ```
+The trailing `*` is required for a route to match URLs that carry a query string.
+Same pattern as the existing `podcast.hhsolutions.cloud/podcast-cover-v3.png`
+route to `podcast-cover-override`.
 
-3. **Add the binding back to `wrangler.json`** — put this block right after the
-   `kv_namespaces` array:
+## Deploy
 
-   ```json
-   "r2_buckets": [
-     {
-       "binding": "VIDEOS_R2",
-       "bucket_name": "hennigans-huddle-videos"
-     }
-   ],
-   ```
+```bash
+pnpm install
+pnpm run build
+pnpm dlx wrangler deploy
+```
 
-4. **Redeploy:**
+`wrangler` sees two accounts on this machine; `account_id` in `wrangler.json`
+selects the right one. Roll back with `pnpm dlx wrangler rollback`.
 
-   ```bash
-   npm run build && npm run deploy
-   ```
+## Verify after a deploy
 
-Once deployed, the pipeline's `push_video_to_worker()` will start succeeding and
-video episodes will appear on the episode pages and in `/api/video-feed.xml`.
+```bash
+curl -sI https://podcast.hhsolutions.cloud/api/feed.xml | grep -i content-type        # application/rss+xml
+curl -s  https://podcast.hhsolutions.cloud/api/video-feed.xml | grep -c '<item>'       # video episodes
+curl -sI -r 0-1023 https://podcast.hhsolutions.cloud/api/videos/episode-2026-11-18.mp4 # 206 video/mp4
+```
 
-Until then, the pipeline still generates videos locally and logs that the push
-was skipped/failed — the audio episode publishes exactly as before.
+## Publish a video for an existing episode
+
+The audio episode must already be in KV (the video attaches to it). From the
+pipeline repo (`podcast-pipeline`, see its `VIDEO-PODCAST.md`):
+
+```bash
+python3 video_generator.py path/to/episode-2026-11-18.mp3 --title "Episode title" --date 2026-11-18 --mode audiogram
+```
+
+then `push_video_to_worker('videos/episode-2026-11-18.mp4', '2026-11-18')` with
+`BRYANS_DAILY_CRON_SECRET` in the environment. Files over 95 MB are not pushed
+(Cloudflare's 100 MB request body limit); `HUDDLE_VIDEO_MAX_MB` controls the
+render budget.
