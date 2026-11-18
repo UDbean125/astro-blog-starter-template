@@ -29,5 +29,8 @@
 	"workers_dev": true,
 	"limits": {
 		"cpu_ms": 300000
+	},
+	"triggers": {
+		"crons": ["0 09 * * *"]
 	}
 }

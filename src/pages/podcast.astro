@@ -679,7 +679,9 @@ function formatDateLong(dateStr: string): string {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ categories, voice: voiceSelect.value, force: true }),
           });
-          // Response is a stream — read just the first line for the jobId
+          // Response is a stream — read just the first line for the jobId.
+          // NOTE: this is an `is:inline` script — it ships to the browser as-is,
+          // so it must be plain JavaScript. No TypeScript type annotations here.
           let startData;
           if (startRes.body) {
             const reader = startRes.body.getReader();

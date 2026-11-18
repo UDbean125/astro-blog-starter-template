@@ -118,7 +118,7 @@ async function fetchFeed(url: string, name: string, category: string): Promise<N
     const timeout = setTimeout(() => controller.abort(), 8000);
     const response = await fetch(url, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; DailyDigestPodcast/1.0)', 'Accept': 'application/rss+xml, application/xml, text/xml, */*' },
+      headers: { 'User-Agent': ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0'][Math.floor(Math.random() * 3)], 'Accept': 'application/rss+xml, application/xml, text/xml, */*' },
     });
     clearTimeout(timeout);
     if (!response.ok) return [];
@@ -378,7 +378,12 @@ async function generatePodcastAsync(
         fetchPromises.push(fetchFeed(feed.url, feed.name, config.label));
       }
     }
-    const results = await Promise.all(fetchPromises);
+    // Sequential fetch with delay to avoid Google rate limiting
+    const results: NewsItem[][] = [];
+    for (const p of fetchPromises) {
+      results.push(await p);
+      await new Promise(r => setTimeout(r, 2000)); // 2s delay between feeds
+    }
     const allItems = results.flat();
     const seen = new Set<string>();
     const uniqueItems = allItems.filter(item => {
@@ -594,7 +599,10 @@ ${script.slice(0, 6000)}`;
                 // Wait 2s, 5s before retries
                 await new Promise(r => setTimeout(r, attempt === 1 ? 2000 : 5000));
               }
-              const elResponse = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}?output_format=mp3_44100_96`, {
+              // 64 kbps keeps episodes well under Cloudflare KV's 25MB value
+              // limit (a long 37-min episode at 96 kbps hit 26.4MB and the KV
+              // PUT failed with 413). 64 kbps is plenty for spoken-word voice.
+              const elResponse = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}?output_format=mp3_44100_64`, {
                 method: 'POST',
                 headers: {
                   'xi-api-key': elevenLabsKey,
@@ -604,7 +612,8 @@ ${script.slice(0, 6000)}`;
                 body: JSON.stringify({
                   text: chunks[i],
                   model_id: 'eleven_turbo_v2',
-                  voice_settings: { stability: 0.70, similarity_boost: 0.85, style: 0.30 },
+                  // 2026-07-02 (Bryan): lightened for playful humor delivery (stability 0.70->0.40, style 0.30->0.60). Keep in sync with digest_output.py / regen_voice.py / preview-voice.ts.
+                  voice_settings: { stability: 0.40, similarity_boost: 0.85, style: 0.60 },
                 }),
               });
 
@@ -642,6 +651,18 @@ ${script.slice(0, 6000)}`;
 
         const id = Date.now().toString(36);
         audioFilename = `episode-${id}.mp3`;
+
+        // Cloudflare KV rejects values over 25MB (26,214,400 bytes). Catch an
+        // oversized episode here with a clear message instead of a raw 413.
+        // At 64 kbps this should never trigger for a normal 10-20 min episode.
+        const KV_MAX_BYTES = 26_214_400;
+        if (totalLength > KV_MAX_BYTES) {
+          throw new Error(
+            `Episode audio is ${(totalLength / 1024 / 1024).toFixed(1)}MB — over the ` +
+            `25MB storage limit. The episode ran unusually long; try selecting fewer ` +
+            `topics for a shorter briefing.`
+          );
+        }
 
         await saveAudio(kv, audioFilename, combined.buffer);
 

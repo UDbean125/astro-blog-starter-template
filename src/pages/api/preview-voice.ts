@@ -26,7 +26,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       body: JSON.stringify({
         text: sampleText,
         model_id: 'eleven_turbo_v2',
-        voice_settings: { stability: 0.70, similarity_boost: 0.85, style: 0.30 },
+        // 2026-07-02 (Bryan): lightened for playful humor delivery (stability 0.70->0.40, style 0.30->0.60). Keep in sync with digest_output.py / regen_voice.py / podcast.ts.
+        voice_settings: { stability: 0.40, similarity_boost: 0.85, style: 0.60 },
       }),
     });
 

@@ -77,7 +77,7 @@ export const GET: APIRoute = async ({ locals }) => {
       <pubDate>${ep.pubDate}</pubDate>
       <itunes:duration>${formatDuration(ep.duration)}</itunes:duration>
       <itunes:explicit>false</itunes:explicit>
-      <itunes:image href="${baseUrl}/podcast-cover-v3.png"/>
+      <itunes:image href="${baseUrl}/podcast-cover-v7.jpg"/>
       <itunes:summary>${escapeXml(truncatedNotes.slice(0, 2000))}</itunes:summary>${transcriptTag}
       <link>${baseUrl}/episodes/${ep.id}</link>
       <guid isPermaLink="false">video-${ep.id}</guid>
@@ -97,7 +97,7 @@ export const GET: APIRoute = async ({ locals }) => {
     <description>The video edition of Hennigan's Huddle — your 10-15 minute daily briefing on AI, Apple, construction tech, NFL, and sports, hosted by Bryan Hennigan. New episodes every morning.</description>
     <itunes:author>Bryan Hennigan</itunes:author>
     <itunes:summary>The video edition of Hennigan's Huddle. Bryan Hennigan delivers a daily 10-15 minute briefing covering AI, Claude Code, Apple products, Autodesk and construction technology, NFL and Detroit Lions, Tigers, Pistons, Red Wings, Ohio State Buckeyes, Dayton Flyers, and South Carolina Gamecocks.</itunes:summary>
-    <itunes:image href="${baseUrl}/podcast-cover-v3.png"/>
+    <itunes:image href="${baseUrl}/podcast-cover-v7.jpg"/>
     <itunes:owner>
       <itunes:name>Bryan Hennigan</itunes:name>
       <itunes:email>BryanHennigan@Hen-Solutions.com</itunes:email>
